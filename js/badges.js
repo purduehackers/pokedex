@@ -1,8 +1,6 @@
-// Hack Night badge collection.
-// `unlocked: false` draws the art at 50% opacity and puts a lock beside the name.
-// Swap `art` for another key in `ART`, or edit the SVG, to change a badge.
-// Attendance is not on Purdue Hackers ID yet, so unlock flags live in this file.
-
+// Edit this list to change badge details. Put image files in assets/badges and set
+// `image` to a path like "assets/badges/totem.png", or leave it blank for built-in SVG art.
+// Set `status` to "locked" or "unlocked" to control its CSS class and profile count.
 export const BADGES = [
   {
     id: "totem",
@@ -11,7 +9,8 @@ export const BADGES = [
     date: "2026-09-04",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: false,
+    status: "locked",
+    image: "",
     art: "totem",
   },
   {
@@ -21,7 +20,8 @@ export const BADGES = [
     date: "2026-09-11",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: true,
+    status: "unlocked",
+    image: "",
     art: "bird",
   },
   {
@@ -31,7 +31,8 @@ export const BADGES = [
     date: "2026-09-18",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: true,
+    status: "unlocked",
+    image: "",
     art: "hex",
   },
   {
@@ -41,7 +42,8 @@ export const BADGES = [
     date: "2026-09-25",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: true,
+    status: "unlocked",
+    image: "",
     art: "dog",
   },
   {
@@ -51,7 +53,8 @@ export const BADGES = [
     date: "2026-10-02",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: true,
+    status: "unlocked",
+    image: "",
     art: "mascot",
   },
   {
@@ -61,7 +64,8 @@ export const BADGES = [
     date: "2026-10-23",
     designer: "Jadden",
     cutter: "XXX",
-    unlocked: true,
+    status: "unlocked",
+    image: "",
     art: "sardines",
   },
   {
@@ -71,17 +75,19 @@ export const BADGES = [
     date: "2026-10-30",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: true,
+    status: "unlocked",
+    image: "",
     art: "glass",
   },
   {
-    id: "portrait",
-    name: "Portrait",
+    id: "shoebill",
+    name: "Shoebill",
     hackNight: "7.8",
     date: "2026-11-06",
-    designer: "XXX",
+    designer: "Natalie",
     cutter: "XXX",
-    unlocked: true,
+    status: "unlocked",
+    image: "assets/badges/shoebill.svg",
     art: "portrait",
   },
   {
@@ -91,7 +97,8 @@ export const BADGES = [
     date: "2026-11-13",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: false,
+    status: "locked",
+    image: "",
     art: "relic",
   },
   {
@@ -101,7 +108,8 @@ export const BADGES = [
     date: "",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: false,
+    status: "locked",
+    image: "assets/badges/glider.svg",
     art: "unknown",
   },
   {
@@ -111,7 +119,8 @@ export const BADGES = [
     date: "",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: false,
+    status: "locked",
+    image: "",
     art: "unknown",
   },
   {
@@ -121,7 +130,8 @@ export const BADGES = [
     date: "",
     designer: "XXX",
     cutter: "XXX",
-    unlocked: false,
+    status: "locked",
+    image: "",
     art: "unknown",
   },
 ];
@@ -208,6 +218,14 @@ const ART = {
 };
 
 export function badgeMarkup(badge) {
+  const imagePath = badge.image || "";
+  if (
+    typeof imagePath === "string"
+      && /^assets\/badges\/[\w./-]+\.(?:png|jpe?g|gif|webp|svg)$/i.test(imagePath)
+    && !imagePath.split("/").includes("..")
+  ) {
+    return `<img class="badge-image" src="${imagePath}" alt="">`;
+  }
   if (badge.art === "unknown" || !ART[badge.art]) {
     return `<div class="mystery" aria-hidden="true">?</div>`;
   }
@@ -215,7 +233,7 @@ export function badgeMarkup(badge) {
 }
 
 export function unlockedBadges() {
-  return BADGES.filter((badge) => badge.unlocked);
+  return BADGES.filter((badge) => badge.status === "unlocked");
 }
 
 export function profileStats() {

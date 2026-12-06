@@ -465,6 +465,13 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
   gap: clamp(0.8rem, 2.4vw, 2rem);
 }
 
+.badge-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .badge-cell {
   aspect-ratio: 1;
   width: 100%;
@@ -485,7 +492,10 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
 
 .badge-cell:hover .art svg,
 .badge-cell.is-selected .art svg,
-.badge-cell:focus-visible .art svg {
+.badge-cell:focus-visible .art svg,
+.badge-cell:hover .art .badge-image,
+.badge-cell.is-selected .art .badge-image,
+.badge-cell:focus-visible .art .badge-image {
   filter: url(#badge-outline);
 }
 
@@ -502,12 +512,37 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
   place-items: center;
 }
 
-.badge-cell.is-locked .art { opacity: 0.5; }
+.badge-label {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--white);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge-cell.locked .art,
+.stage-art.locked { opacity: 0.5; }
+
+.badge-cell.unlocked .art,
+.stage-art.unlocked { opacity: 1; }
 
 .badge-cell svg, .stage-art svg {
   width: 88%;
   height: 88%;
   overflow: visible;
+}
+
+.badge-cell .badge-image {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+}
+
+.stage-art .badge-image {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
 }
 
 .mystery {
@@ -605,8 +640,6 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
   display: grid;
   place-items: center;
 }
-
-.stage-art.is-locked { opacity: 0.5; }
 
 .stage-art .mystery { font-size: clamp(5rem, 12vw, 8rem); }
 

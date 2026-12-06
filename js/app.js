@@ -93,14 +93,19 @@ function renderCollection() {
   const grid = view.querySelector(".badge-grid");
   const template = view.querySelector("#badge-cell-template");
   const cells = BADGES.map((badge, index) => {
-    const cell = template.content.firstElementChild.cloneNode(true);
-    cell.classList.toggle("is-locked", !badge.unlocked);
+    const item = template.content.firstElementChild.cloneNode(true);
+    item.dataset.index = String(index);
+    const cell = item.querySelector(".badge-cell");
+    const unlocked = badge.status === "unlocked";
+    cell.classList.toggle("locked", !unlocked);
+    cell.classList.toggle("unlocked", unlocked);
     cell.classList.toggle("is-selected", index === state.badgeIndex);
     cell.href = pageUrl("viewer", { badge: index });
     cell.dataset.index = String(index);
-    cell.setAttribute("aria-label", `${badge.name}, ${badge.unlocked ? "unlocked" : "locked"}`);
+    cell.setAttribute("aria-label", `${badge.name}, ${badge.status}`);
     cell.querySelector(".art").innerHTML = badgeMarkup(badge);
-    return cell;
+    item.querySelector(".badge-label").textContent = badge.name;
+    return item;
   });
   grid.replaceChildren(...cells);
 }
@@ -109,13 +114,15 @@ function renderViewer() {
   const badge = BADGES[state.badgeIndex] || BADGES[0];
   state.badgeIndex = BADGES.indexOf(badge);
   view.querySelector("[data-badge-name]").textContent = badge.name;
-  view.querySelector(".lock").hidden = badge.unlocked;
+  const unlocked = badge.status === "unlocked";
+  view.querySelector(".lock").hidden = unlocked;
   view.querySelector("[data-badge-night]").textContent = panelNight(badge);
   view.querySelector("[data-badge-date]").textContent = panelDate(badge);
   view.querySelector("[data-badge-designer]").textContent = badge.designer;
   view.querySelector("[data-badge-cutter]").textContent = badge.cutter;
   const art = view.querySelector("[data-badge-art]");
-  art.classList.toggle("is-locked", !badge.unlocked);
+  art.classList.toggle("locked", !unlocked);
+  art.classList.toggle("unlocked", unlocked);
   art.innerHTML = badgeMarkup(badge);
 }
 
