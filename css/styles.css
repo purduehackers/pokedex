@@ -8,8 +8,7 @@
    Silkscreen.
 
    Sans font (menu labels, stats, buttons, badge credits):
-   Drop Poly Sans in HTML/fonts/ and name it PolySans.woff2.
-   Until that file is present, the UI uses Outfit.
+   Poly Sans is loaded from the Standard variable font file.
 
    To use any other family, change --font-pixel and --font-sans below.
    ========================================================================== */
@@ -27,11 +26,8 @@
 
 @font-face {
   font-family: "Poly Sans";
-  src: url("../fonts/PolySans.woff2") format("woff2");
-  /* src: url("../fonts/PolySans.woff") format("woff"); */
-  /* src: url("../fonts/PolySans.ttf") format("truetype"); */
-  /* src: url("../fonts/PolySans.otf") format("opentype"); */
-  font-weight: 400;
+  src: url("../fonts/PolySans-Standard/VF/PolySansStandardVF.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -237,7 +233,7 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
   width: 44px;
   height: 44px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 0;
   border: 2px solid var(--white);
   background: var(--purple);
   color: var(--white);
