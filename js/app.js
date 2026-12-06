@@ -8,7 +8,6 @@ const state = {
   screen: "loading",
   menuIndex: 0,
   badgeIndex: -1,
-  stack: [],
   authNote: "",
   menuOpen: false,
 };
@@ -75,10 +74,10 @@ function renderChrome() {
   const badgesCurrent = state.screen === "collection" || state.screen === "viewer" ? 'aria-current="page"' : "";
   chrome.innerHTML = `
     <header class="nav">
-      <button class="back" type="button" data-action="back">${TRI_LEFT.replace('width="22" height="28"', 'width="14" height="16"')}<span>back</span></button>
+      <a class="back" href="${state.screen === "viewer" ? pageUrl("collection") : pageUrl("home")}">${TRI_LEFT.replace('width="22" height="28"', 'width="14" height="16"')}<span>back</span></a>
       <nav class="nav-links" aria-label="Hack Night">
-        <a href="#profile" data-go="profile" ${profileCurrent}>profile</a>
-        <a href="#collection" data-go="collection" ${badgesCurrent}>badge collection</a>
+        <a href="${pageUrl("profile")}" ${profileCurrent}>profile</a>
+        <a href="${pageUrl("collection")}" ${badgesCurrent}>badge collection</a>
       </nav>
       ${accountButton()}
     </header>`;
@@ -89,7 +88,7 @@ function renderLogin() {
   view.innerHTML = `
     <section class="stage-center">
       <h1 class="hero">Welcome to Hack Night!</h1>
-      <div class="login-mark">${TRI}</div>
+      <div class="login-mark"><img src="glider.svg" alt="Glider"></div>
       <button class="btn" type="button" data-action="demo-login">Log In</button>
       ${note}
     </section>`;
@@ -105,10 +104,10 @@ function renderHome() {
       <h1 class="hero">Welcome to Hack Night!</h1>
       <div class="menu" role="menu" aria-label="Hack Night">
         ${items.map((item, index) => `
-          <button class="menu-item${index === state.menuIndex ? " is-selected" : ""}" type="button" role="menuitem" data-menu="${item.id}" data-index="${index}">
+          <a class="menu-item${index === state.menuIndex ? " is-selected" : ""}" href="${pageUrl(item.id)}" role="menuitem" data-menu="${item.id}" data-index="${index}">
             <span class="marker"${index === state.menuIndex ? "" : " hidden"}>${TRI}</span>
             ${esc(item.label)}
-          </button>`).join("")}
+          </a>`).join("")}
       </div>
     </section>`;
 }
@@ -142,9 +141,9 @@ function renderCollection() {
     <section class="collection">
       <div class="badge-grid">
         ${BADGES.map((badge, index) => `
-          <button class="badge-cell${badge.unlocked ? "" : " is-locked"}${index === state.badgeIndex ? " is-selected" : ""}" type="button" data-index="${index}" aria-label="${esc(badge.name)}, ${badge.unlocked ? "unlocked" : "locked"}">
+          <a class="badge-cell${badge.unlocked ? "" : " is-locked"}${index === state.badgeIndex ? " is-selected" : ""}" href="${pageUrl("viewer", { badge: index })}" data-index="${index}" aria-label="${esc(badge.name)}, ${badge.unlocked ? "unlocked" : "locked"}">
             <span class="art">${badgeMarkup(badge)}</span>
-          </button>`).join("")}
+          </a>`).join("")}
       </div>
     </section>`;
 }
@@ -191,35 +190,21 @@ function render() {
       : "Hack Night";
 }
 
-function go(screen, { push = true } = {}) {
-  if (screen === state.screen && screen !== "viewer") return;
-  if (push && state.screen !== "login" && state.screen !== "loading") {
-    state.stack.push(state.screen === "viewer" ? "viewer" : state.screen);
-  }
-  if (screen === "home") state.stack = [];
-  state.menuOpen = false;
-  state.screen = screen;
-  render();
-}
-
-function back() {
-  const previous = state.stack.pop() || "home";
-  state.menuOpen = false;
-  state.screen = previous;
-  render();
-}
-
-function openBadge(index) {
-  state.badgeIndex = index;
-  go("viewer");
-}
-
 function stepBadge(delta) {
   const count = BADGES.length;
   state.badgeIndex = (state.badgeIndex + delta + count) % count;
+  history.replaceState({}, "", pageUrl("viewer", { badge: state.badgeIndex }));
   const focusSide = delta < 0 ? ".tri.prev" : ".tri.next";
   render();
   document.querySelector(focusSide)?.focus();
+}
+
+function pageUrl(page, extra = {}) {
+  const params = new URLSearchParams();
+  if (new URLSearchParams(location.search).get("preview") === "1") params.set("preview", "1");
+  Object.entries(extra).forEach(([key, value]) => params.set(key, String(value)));
+  const query = params.toString();
+  return `${page}.html${query ? `?${query}` : ""}`;
 }
 
 function columnCount() {
@@ -285,41 +270,14 @@ document.addEventListener("click", (event) => {
   }
   const demoLogin = event.target.closest?.("[data-action='demo-login']");
   if (demoLogin) {
-    state.user = { name: "John Smith", picture: "" };
-    state.screen = "home";
-    render();
+    location.href = "home.html?preview=1";
     return;
   }
   const logout = event.target.closest?.("[data-action='logout']");
   if (logout) {
     fetch("/auth/logout", { method: "POST" }).finally(() => {
-      state.user = null;
-      state.stack = [];
-      state.menuOpen = false;
-      state.screen = "login";
-      render();
+      location.href = "login.html";
     });
-    return;
-  }
-  const backButton = event.target.closest?.("[data-action='back']");
-  if (backButton) {
-    back();
-    return;
-  }
-  const nav = event.target.closest?.("[data-go]");
-  if (nav) {
-    event.preventDefault();
-    go(nav.dataset.go);
-    return;
-  }
-  const menuItem = event.target.closest?.("[data-menu]");
-  if (menuItem) {
-    go(menuItem.dataset.menu);
-    return;
-  }
-  const cell = event.target.closest?.(".badge-cell");
-  if (cell && state.screen === "collection") {
-    openBadge(Number(cell.dataset.index));
     return;
   }
   const step = event.target.closest?.("[data-step]");
@@ -354,12 +312,6 @@ document.addEventListener("keydown", (event) => {
       const dir = event.key === "ArrowDown" ? 1 : -1;
       state.menuIndex = (state.menuIndex + dir + 2) % 2;
       paintMenu(true);
-    } else if (event.key === "Enter") {
-      const item = document.querySelectorAll(".menu-item")[state.menuIndex];
-      if (item && document.activeElement !== item) {
-        event.preventDefault();
-        go(item.dataset.menu);
-      }
     }
     return;
   }
@@ -376,9 +328,6 @@ document.addEventListener("keydown", (event) => {
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       moveBadgeVertical(-1);
-    } else if (event.key === "Enter" && state.badgeIndex >= 0 && !event.target.closest?.(".badge-cell")) {
-      event.preventDefault();
-      openBadge(state.badgeIndex);
     }
     return;
   }
@@ -391,23 +340,26 @@ document.addEventListener("keydown", (event) => {
       stepBadge(-1);
     } else if (event.key === "Escape" || event.key === "Backspace") {
       event.preventDefault();
-      back();
+      location.href = pageUrl("collection");
     }
   } else if ((state.screen === "profile" || state.screen === "collection") && event.key === "Escape") {
-    back();
+    location.href = pageUrl("home");
   }
 });
 
+function pageFromPath(pathname) {
+  const match = pathname.match(/\/(login|home|profile|collection|viewer)\.html$/i);
+  return match ? match[1].toLowerCase() : "entry";
+}
+
 async function boot() {
   const params = new URLSearchParams(location.search);
-  const requestedScreen = params.get("page");
-  const validScreens = new Set(["profile", "collection", "viewer"]);
+  const requestedScreen = pageFromPath(location.pathname);
+  let previewMode = params.get("preview") === "1";
   if (params.get("auth") === "setup") state.authNote = setupMessage();
   if (params.get("auth") === "error") {
     state.authNote = esc(params.get("message") || "Sign-in didn't complete. Try again.");
   }
-  if (params.has("auth")) history.replaceState({}, "", location.pathname);
-
   try {
     const res = await fetch("/auth/me");
     const data = await res.json();
@@ -415,22 +367,30 @@ async function boot() {
   } catch {
     state.user = null;
   }
-  if (params.get("preview") === "1" || (!state.user && params.get("login") !== "1")) {
+  if (previewMode || (requestedScreen === "entry" && !state.user && params.get("login") !== "1" && !params.has("auth"))) {
     state.user = { name: "John Smith", picture: "" };
+    previewMode = true;
   }
+  if (requestedScreen === "entry") {
+    const destination = state.user ? "home.html" : "login.html";
+    const redirectParams = new URLSearchParams(location.search);
+    if (previewMode) redirectParams.set("preview", "1");
+    const query = redirectParams.toString();
+    location.replace(`${destination}${query ? `?${query}` : ""}`);
+    return;
+  }
+  if (requestedScreen !== "login" && !state.user) {
+    location.replace(`login.html${location.search}`);
+    return;
+  }
+  if (params.has("auth")) history.replaceState({}, "", location.pathname);
   const requestedBadge = Number(params.get("badge"));
   if (Number.isInteger(requestedBadge) && requestedBadge >= 0 && requestedBadge < BADGES.length) {
     state.badgeIndex = requestedBadge;
   }
   const loading = document.querySelector("#loading");
   loading?.remove();
-  state.screen = !state.user
-    ? "login"
-    : validScreens.has(requestedScreen)
-      ? requestedScreen
-      : requestedScreen === "viewer"
-        ? "viewer"
-        : "home";
+  state.screen = requestedScreen;
   render();
 }
 

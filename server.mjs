@@ -181,14 +181,14 @@ async function handle(req, res) {
 
   if (url.pathname === "/auth/login" && req.method === "GET") {
     if (!config.clientId.trim()) {
-      redirect(res, "/?auth=setup");
+      redirect(res, "/login.html?auth=setup");
       return;
     }
     let authorizationEndpoint;
     try {
       ({ authorization_endpoint: authorizationEndpoint } = await endpoints());
     } catch {
-      redirect(res, `/?auth=error&message=${encodeURIComponent("Could not reach Purdue Hackers ID.")}`);
+      redirect(res, `/login.html?auth=error&message=${encodeURIComponent("Could not reach Purdue Hackers ID.")}`);
       return;
     }
     const sid = randomString();
@@ -212,7 +212,7 @@ async function handle(req, res) {
     const found = currentSession(req);
     const fail = (message) => {
       if (found) delete found.session.pending;
-      redirect(res, `/?auth=error&message=${encodeURIComponent(message)}`);
+      redirect(res, `/login.html?auth=error&message=${encodeURIComponent(message)}`);
     };
     if (!found?.session.pending) {
       fail("Sign-in expired. Try again.");
