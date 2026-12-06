@@ -90,7 +90,7 @@ function renderLogin() {
     <section class="stage-center">
       <h1 class="hero">Welcome to Hack Night!</h1>
       <div class="login-mark">${TRI}</div>
-      <a class="btn" href="/auth/login">Log In</a>
+      <button class="btn" type="button" data-action="demo-login">Log In</button>
       ${note}
     </section>`;
 }
@@ -283,6 +283,13 @@ document.addEventListener("click", (event) => {
       return;
     }
   }
+  const demoLogin = event.target.closest?.("[data-action='demo-login']");
+  if (demoLogin) {
+    state.user = { name: "John Smith", picture: "" };
+    state.screen = "home";
+    render();
+    return;
+  }
   const logout = event.target.closest?.("[data-action='logout']");
   if (logout) {
     fetch("/auth/logout", { method: "POST" }).finally(() => {
@@ -393,30 +400,37 @@ document.addEventListener("keydown", (event) => {
 
 async function boot() {
   const params = new URLSearchParams(location.search);
+  const requestedScreen = params.get("page");
+  const validScreens = new Set(["profile", "collection", "viewer"]);
   if (params.get("auth") === "setup") state.authNote = setupMessage();
   if (params.get("auth") === "error") {
     state.authNote = esc(params.get("message") || "Sign-in didn't complete. Try again.");
   }
   if (params.has("auth")) history.replaceState({}, "", location.pathname);
 
-  const wait = delay(reduceMotion ? 700 : 5400);
   try {
     const res = await fetch("/auth/me");
     const data = await res.json();
     state.user = data.user || null;
   } catch {
     state.user = null;
-    if (!state.authNote) {
-      state.authNote = "Open this site with <code>node server.mjs</code> from the HTML folder so Purdue Hackers ID sign-in can finish.";
-    }
   }
-  if (params.get("preview") === "1") state.user = { name: "John Smith", picture: "" };
-  await wait;
+  if (params.get("preview") === "1" || (!state.user && params.get("login") !== "1")) {
+    state.user = { name: "John Smith", picture: "" };
+  }
+  const requestedBadge = Number(params.get("badge"));
+  if (Number.isInteger(requestedBadge) && requestedBadge >= 0 && requestedBadge < BADGES.length) {
+    state.badgeIndex = requestedBadge;
+  }
   const loading = document.querySelector("#loading");
-  loading?.classList.add("is-done");
-  await delay(reduceMotion ? 0 : 450);
   loading?.remove();
-  state.screen = state.user ? "home" : "login";
+  state.screen = !state.user
+    ? "login"
+    : validScreens.has(requestedScreen)
+      ? requestedScreen
+      : requestedScreen === "viewer"
+        ? "viewer"
+        : "home";
   render();
 }
 
