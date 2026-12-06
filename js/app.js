@@ -12,11 +12,6 @@ const state = {
   menuOpen: false,
 };
 
-const TRI = `<svg viewBox="0 0 8 10" width="18" height="22" shape-rendering="crispEdges" aria-hidden="true"><polygon points="0,0 8,5 0,10" fill="#FCD202"/></svg>`;
-const TRI_LEFT = `<svg viewBox="0 0 8 10" width="22" height="28" shape-rendering="crispEdges" aria-hidden="true"><polygon points="8,0 0,5 8,10" fill="#FCD202"/></svg>`;
-const TRI_RIGHT = `<svg viewBox="0 0 8 10" width="22" height="28" shape-rendering="crispEdges" aria-hidden="true"><polygon points="0,0 8,5 0,10" fill="#FCD202"/></svg>`;
-const LOCK = `<svg class="lock" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
-
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function esc(value) {
@@ -44,133 +39,84 @@ function initials(name) {
   return parts.map((part) => part[0] || "").join("").toUpperCase() || "?";
 }
 
-function accountButton() {
-  const picture = safePicture(state.user?.picture);
-  const label = `Account menu for ${state.user?.name || "hacker"}`;
-  const face = picture
-    ? `<img src="${esc(picture)}" alt="">`
-    : esc(initials(state.user?.name));
-  return `
-    <div class="account">
-      <button class="avatar" type="button" aria-haspopup="menu" aria-expanded="${state.menuOpen ? "true" : "false"}" aria-label="${esc(label)}">${face}</button>
-      <div class="dropdown" role="menu" ${state.menuOpen ? "" : "hidden"}>
-        <button type="button" role="menuitem" data-action="logout">Log out</button>
-      </div>
-    </div>`;
-}
-
 function renderChrome() {
   const authed = Boolean(state.user) && state.screen !== "login" && state.screen !== "loading";
   document.body.classList.toggle("has-nav", authed && state.screen !== "home");
   if (!authed) {
-    chrome.innerHTML = "";
+    chrome.replaceChildren();
     return;
   }
-  if (state.screen === "home") {
-    chrome.innerHTML = `<div class="home-account">${accountButton()}</div>`;
-    return;
+
+  const avatar = chrome.querySelector(".avatar");
+  const avatarFace = chrome.querySelector(".avatar-face");
+  const picture = safePicture(state.user.picture);
+  if (picture) {
+    const image = document.createElement("img");
+    image.src = picture;
+    image.alt = "";
+    avatarFace.replaceChildren(image);
+  } else {
+    avatarFace.textContent = initials(state.user.name);
   }
-  const profileCurrent = state.screen === "profile" ? 'aria-current="page"' : "";
-  const badgesCurrent = state.screen === "collection" || state.screen === "viewer" ? 'aria-current="page"' : "";
-  chrome.innerHTML = `
-    <header class="nav">
-      <a class="back" href="${state.screen === "viewer" ? pageUrl("collection") : pageUrl("home")}">${TRI_LEFT.replace('width="22" height="28"', 'width="14" height="16"')}<span>back</span></a>
-      <nav class="nav-links" aria-label="Hack Night">
-        <a href="${pageUrl("profile")}" ${profileCurrent}>profile</a>
-        <a href="${pageUrl("collection")}" ${badgesCurrent}>badge collection</a>
-      </nav>
-      ${accountButton()}
-    </header>`;
+  avatar.setAttribute("aria-label", `Account menu for ${state.user.name || "hacker"}`);
+  avatar.setAttribute("aria-expanded", String(state.menuOpen));
+  chrome.querySelector(".dropdown").hidden = !state.menuOpen;
+
+  const back = chrome.querySelector(".back");
+  if (back) back.href = pageUrl(state.screen === "viewer" ? "collection" : "home");
+  const profileLink = chrome.querySelector(".nav-links a[href^='profile']");
+  const collectionLink = chrome.querySelector(".nav-links a[href^='collection']");
+  if (profileLink) profileLink.href = pageUrl("profile");
+  if (collectionLink) collectionLink.href = pageUrl("collection");
 }
 
 function renderLogin() {
-  const note = state.authNote ? `<p class="auth-note">${state.authNote}</p>` : "";
-  view.innerHTML = `
-    <section class="stage-center">
-      <h1 class="hero">Welcome to Hack Night!</h1>
-      <div class="login-mark"><img src="glider.svg" alt="Glider"></div>
-      <button class="btn" type="button" data-action="demo-login">Log In</button>
-      ${note}
-    </section>`;
+  const note = view.querySelector(".auth-note");
+  note.innerHTML = state.authNote;
+  note.hidden = !state.authNote;
 }
 
 function renderHome() {
-  const items = [
-    { id: "collection", label: "Badge Collection" },
-    { id: "profile", label: "Profile" },
-  ];
-  view.innerHTML = `
-    <section class="stage-center">
-      <h1 class="hero">Welcome to Hack Night!</h1>
-      <div class="menu" role="menu" aria-label="Hack Night">
-        ${items.map((item, index) => `
-          <a class="menu-item${index === state.menuIndex ? " is-selected" : ""}" href="${pageUrl(item.id)}" role="menuitem" data-menu="${item.id}" data-index="${index}">
-            <span class="marker"${index === state.menuIndex ? "" : " hidden"}>${TRI}</span>
-            ${esc(item.label)}
-          </a>`).join("")}
-      </div>
-    </section>`;
+  view.querySelector("[data-menu='collection']").href = pageUrl("collection");
+  view.querySelector("[data-menu='profile']").href = pageUrl("profile");
+  paintMenu(false);
 }
 
 function renderProfile() {
   const stats = profileStats();
-  view.innerHTML = `
-    <section class="profile">
-      <h1 class="profile-name">${esc(state.user.name)}</h1>
-      <div class="stats">
-        <p>First Hack Night: ${esc(stats.first)}</p>
-        <p>Total Badges: ${esc(stats.total)}</p>
-      </div>
-      <div class="doodle" aria-hidden="true">
-        <svg viewBox="0 0 200 180" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M78 30c-30 4-48 32-44 62 4 32 34 56 68 52 36-4 58-32 54-64-4-28-28-48-52-50"/>
-          <circle cx="88" cy="80" r="2.4" fill="#fff" stroke="none"/>
-          <circle cx="120" cy="78" r="2.4" fill="#fff" stroke="none"/>
-          <path d="M94 104c8 10 22 10 32-2"/>
-          <path d="M136 112c14-20 40-16 40 2-16 4-24 8-24 8s10 6 22 8c-4 20-30 22-42 2"/>
-          <circle cx="154" cy="122" r="5.5"/>
-          <path d="M170 136c8 8 6 16-4 18"/>
-        </svg>
-      </div>
-      <button class="btn customize" type="button">Customize</button>
-    </section>`;
+  view.querySelector("[data-user-name]").textContent = state.user.name;
+  view.querySelector("[data-profile-first]").textContent = stats.first;
+  view.querySelector("[data-profile-total]").textContent = stats.total;
 }
 
 function renderCollection() {
-  view.innerHTML = `
-    <section class="collection">
-      <div class="badge-grid">
-        ${BADGES.map((badge, index) => `
-          <a class="badge-cell${badge.unlocked ? "" : " is-locked"}${index === state.badgeIndex ? " is-selected" : ""}" href="${pageUrl("viewer", { badge: index })}" data-index="${index}" aria-label="${esc(badge.name)}, ${badge.unlocked ? "unlocked" : "locked"}">
-            <span class="art">${badgeMarkup(badge)}</span>
-          </a>`).join("")}
-      </div>
-    </section>`;
+  const grid = view.querySelector(".badge-grid");
+  const template = view.querySelector("#badge-cell-template");
+  const cells = BADGES.map((badge, index) => {
+    const cell = template.content.firstElementChild.cloneNode(true);
+    cell.classList.toggle("is-locked", !badge.unlocked);
+    cell.classList.toggle("is-selected", index === state.badgeIndex);
+    cell.href = pageUrl("viewer", { badge: index });
+    cell.dataset.index = String(index);
+    cell.setAttribute("aria-label", `${badge.name}, ${badge.unlocked ? "unlocked" : "locked"}`);
+    cell.querySelector(".art").innerHTML = badgeMarkup(badge);
+    return cell;
+  });
+  grid.replaceChildren(...cells);
 }
 
 function renderViewer() {
   const badge = BADGES[state.badgeIndex] || BADGES[0];
   state.badgeIndex = BADGES.indexOf(badge);
-  view.innerHTML = `
-    <section class="viewer">
-      <article class="panel">
-        <h2><span>${esc(badge.name)}</span>${badge.unlocked ? "" : LOCK}</h2>
-        <p class="night">${esc(panelNight(badge))}</p>
-        <p class="when">${esc(panelDate(badge))}</p>
-        <div class="credits">
-          <p>Designer: ${esc(badge.designer)}</p>
-          <p>Badge Cutter: ${esc(badge.cutter)}</p>
-        </div>
-      </article>
-      <div class="stage">
-        <button class="tri prev" type="button" data-step="-1" aria-label="Previous badge">${TRI_LEFT}</button>
-        <div class="stage-body">
-          <div class="stage-art${badge.unlocked ? "" : " is-locked"}">${badgeMarkup(badge)}</div>
-          <div class="badge-shadow" aria-hidden="true"></div>
-        </div>
-        <button class="tri next" type="button" data-step="1" aria-label="Next badge">${TRI_RIGHT}</button>
-      </div>
-    </section>`;
+  view.querySelector("[data-badge-name]").textContent = badge.name;
+  view.querySelector(".lock").hidden = badge.unlocked;
+  view.querySelector("[data-badge-night]").textContent = panelNight(badge);
+  view.querySelector("[data-badge-date]").textContent = panelDate(badge);
+  view.querySelector("[data-badge-designer]").textContent = badge.designer;
+  view.querySelector("[data-badge-cutter]").textContent = badge.cutter;
+  const art = view.querySelector("[data-badge-art]");
+  art.classList.toggle("is-locked", !badge.unlocked);
+  art.innerHTML = badgeMarkup(badge);
 }
 
 function render() {

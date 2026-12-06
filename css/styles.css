@@ -321,7 +321,7 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
 
 .login-mark img {
   display: block;
-  width: min(147px, 30vw);
+  width: min(36.75px, 7.5vw);
   height: auto;
 }
 
