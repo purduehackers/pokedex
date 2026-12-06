@@ -472,12 +472,23 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
   place-items: center;
 }
 
-.badge-cell.is-selected .art svg {
-  filter: drop-shadow(0 0 2px var(--yellow)) drop-shadow(0 0 3px var(--yellow));
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
-.badge-cell.is-selected .mystery {
-  text-shadow: 0 0 3px var(--yellow), 0 0 6px var(--yellow);
+.badge-cell:hover .art svg,
+.badge-cell.is-selected .art svg,
+.badge-cell:focus-visible .art svg {
+  filter: url(#badge-outline);
+}
+
+.badge-cell:hover .mystery,
+.badge-cell.is-selected .mystery,
+.badge-cell:focus-visible .mystery {
+  text-shadow: 2px 0 var(--yellow), -2px 0 var(--yellow), 0 2px var(--yellow), 0 -2px var(--yellow);
 }
 
 .badge-cell .art {
@@ -635,7 +646,10 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
   outline-offset: 3px;
 }
 
-.badge-cell:focus-visible,
+.badge-cell:focus-visible {
+  outline: none;
+}
+
 .menu-item:focus-visible,
 .tri:focus-visible,
 .btn:focus-visible {
