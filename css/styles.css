@@ -172,10 +172,13 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
 
 /* ---------- chrome ---------- */
 
-.nav {
+#chrome {
   position: sticky;
   top: 0;
   z-index: 20;
+}
+
+.nav {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
