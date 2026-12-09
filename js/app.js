@@ -114,6 +114,8 @@ function renderViewer() {
   const badge = BADGES[state.badgeIndex] || BADGES[0];
   state.badgeIndex = BADGES.indexOf(badge);
   view.querySelector("[data-badge-name]").textContent = badge.name;
+  view.querySelector(".tri.prev").disabled = state.badgeIndex <= 0;
+  view.querySelector(".tri.next").disabled = state.badgeIndex >= BADGES.length - 1;
   const unlocked = badge.status === "unlocked";
   view.querySelector(".lock").hidden = unlocked;
   view.querySelector("[data-badge-night]").textContent = panelNight(badge);
@@ -145,7 +147,9 @@ function render() {
 
 function stepBadge(delta) {
   const count = BADGES.length;
-  state.badgeIndex = (state.badgeIndex + delta + count) % count;
+  const nextIndex = state.badgeIndex + delta;
+  if (nextIndex < 0 || nextIndex >= count) return;
+  state.badgeIndex = nextIndex;
   history.replaceState({}, "", pageUrl("viewer", { badge: state.badgeIndex }));
   const focusSide = delta < 0 ? ".tri.prev" : ".tri.next";
   render();

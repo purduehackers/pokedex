@@ -39,6 +39,8 @@
   --white: #ffffff;
   --cream: #fbf7ec;
   --blue-shadow: #7aa2ff;
+  --badge-grid-image-height: clamp(5.5rem, 16vw, 11rem);
+  --badge-grid-image-height2: clamp(7.5rem, 22vw, 14rem);
   --font-pixel: "PixelHackers", "Silkscreen", monospace;
   --font-sans: "Poly Sans", Outfit, sans-serif;
   --nav-h: 4.25rem;
@@ -506,6 +508,7 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
 }
 
 .badge-cell .art {
+  position: relative;
   width: 100%;
   height: 100%;
   display: grid;
@@ -527,21 +530,28 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
 .badge-cell.unlocked .art,
 .stage-art.unlocked { opacity: 1; }
 
-.badge-cell svg, .stage-art svg {
-  width: 88%;
-  height: 88%;
+.stage-art svg {
+  display: block;
+  max-width: 88%;
+  width: auto;
+  height: var(--badge-grid-image-height2);
   overflow: visible;
+  object-fit: contain;
 }
 
+.badge-cell svg,
 .badge-cell .badge-image {
-  width: 88%;
-  height: 88%;
+  display: block;
+  height: var(--badge-grid-image-height);
+  width: auto;
   object-fit: contain;
 }
 
 .stage-art .badge-image {
-  width: 88%;
-  height: 88%;
+  display: block;
+  max-width: 88%;
+  width: auto;
+  height: var(--badge-grid-image-height2);
   object-fit: contain;
 }
 
@@ -646,7 +656,7 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
 .badge-shadow {
   width: 62%;
   height: 22px;
-  margin-top: 0.15rem;
+  margin-top: 0.35rem;
   background: var(--blue-shadow);
   border-radius: 50%;
 }
@@ -660,7 +670,12 @@ body.has-nav #view { min-height: calc(100vh - var(--nav-h)); }
   display: grid;
 }
 
-.tri:hover { transform: translateY(-12px) scale(1.08); }
+.tri:hover:not(:disabled) { transform: translateY(-12px) scale(1.08); }
+
+.tri:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 .tri:focus-visible { outline: 2px solid var(--yellow); outline-offset: 4px; }
 
